@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Kit",
+  "version": "0.1.0",
+  "identifier": "com.moremory.kit",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Kit by Mory",
+        "width": 1120,
+        "height": 760,
+        "minWidth": 820,
+        "minHeight": 600,
+        "dragDropEnabled": true,
+        "backgroundColor": "#08090b"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "dmg",
+      "app"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/ffmpeg"
+    ],
+    "publisher": "Mory",
+    "copyright": "\u00a9 Mory (Alireza Moradpour) \u00b7 moremory.com",
+    "category": "Utility",
+    "shortDescription": "Every file tool you need, on your own computer",
+    "longDescription": "Convert and compress video, audio and images. Free, open source, and nothing leaves your computer. Made by Mory \u00b7 moremory.com",
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

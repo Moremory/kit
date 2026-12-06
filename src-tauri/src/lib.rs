@@ -107,6 +107,21 @@ fn initial_files() -> serde_json::Value {
     serde_json::json!({ "files": files, "autostart": std::env::var("KIT_AUTOSTART").ok() })
 }
 
+/// Read a local file as raw bytes for the editor (same-origin, so the canvas can read pixels).
+#[tauri::command]
+fn read_bytes(path: String) -> Result<tauri::ipc::Response, String> {
+    std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
+}
+
+/// Save an edited image (sent from the editor as base64).
+#[tauri::command]
+fn write_b64(path: String, data: String) -> Result<u64, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(|e| e.to_string())?;
+    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    Ok(bytes.len() as u64)
+}
+
 #[tauri::command]
 fn cancel(jobs: State<'_, Jobs>, id: String) {
     if let Some(c) = jobs.0.lock().unwrap().remove(&id) { let _ = c.kill(); }
@@ -133,7 +148,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Jobs::default())
-        .invoke_handler(tauri::generate_handler![probe, run_job, cancel, out_path, initial_files])
+        .invoke_handler(tauri::generate_handler![probe, run_job, cancel, out_path, initial_files, write_b64, read_bytes])
         .run(tauri::generate_context!())
         .expect("error while running Kit");
 }

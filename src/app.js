@@ -6,6 +6,7 @@ const $ = (s) => document.querySelector(s);
 
 const state = { files: [], tab: 'convert', to: {}, level: 'balanced', targetMB: 16, size: { video: 1080, image: 2048 }, running: false };
 let uid = 0;
+window.kitState = state;
 
 function fmtSize(b) { if (!b) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + ' ' + u[i]; }
 function fmtDur(s) { if (!s) return ''; s = Math.round(s); const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; }
@@ -41,10 +42,10 @@ function renderList() {
     else if (f.status === 'done') {
       const pct = i.size ? Math.round((1 - f.outSize / i.size) * 100) : 0;
       const delta = state.lastMode === 'compress' || pct > 0 ? (pct > 0 ? `−${pct}%` : `+${-pct}%`) : '';
-      st = `<span class="res mono">${fmtSize(f.outSize)} ${delta}</span><button class="show mono" data-show="${f.id}">show</button>`;
+      st = `<span class="res mono">${fmtSize(f.outSize)} ${delta}</span><button class="show mono" data-show="${f.id}">show</button>${f.kind === 'image' ? `<button class="edit mono" data-edit="${f.id}">edit</button>` : ''}`;
     } else if (f.status === 'fail') st = `<span class="err mono">${esc(f.error || 'failed')}</span>`;
     else if (!can) st = `<span class="mono dim">${f.kind === 'other' ? 'not supported yet' : 'n/a here'}</span><button class="x" data-rm="${f.id}">×</button>`;
-    else st = `<button class="x" data-rm="${f.id}" title="Remove">×</button>`;
+    else st = `${f.kind === 'image' ? `<button class="edit mono" data-edit="${f.id}">edit</button>` : ''}<button class="x" data-rm="${f.id}" title="Remove">×</button>`;
     const label = { video: 'vid', audio: 'aud', image: 'img', other: '?' }[f.kind];
     return `<li class="item ${f.status} ${can ? '' : 'skip'}" data-id="${f.id}">
       <div class="ic ${f.kind}">${label}</div>
@@ -52,6 +53,7 @@ function renderList() {
       <div class="st">${st}</div><div class="bar" style="width:${Math.round(f.pct * 100)}%"></div></li>`;
   }).join('');
 }
+
 
 function grp(title, n, body) { return `<div class="grp"><h4>${title}${n ? `<span class="n">${n}</span>` : ''}</h4>${body}</div>`; }
 

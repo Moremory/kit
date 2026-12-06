@@ -1,0 +1,50 @@
+name: Build Kit
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ff: win32-x64, exe: .exe, name: windows }
+          - { os: macos-latest, target: aarch64-apple-darwin, ff: darwin-arm64, exe: '', name: mac-apple-silicon }
+          - { os: macos-latest, target: x86_64-apple-darwin, ff: darwin-x64, exe: '', name: mac-intel }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: '${{ matrix.target }}' }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: 'src-tauri -> target' }
+      - name: Bundle FFmpeg (separate, unmodified program)
+        shell: bash
+        run: |
+          curl -sL -o ff.gz "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-${{ matrix.ff }}.gz"
+          gunzip ff.gz
+          mkdir -p src-tauri/binaries
+          mv ff "src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ matrix.exe }}"
+          chmod +x src-tauri/binaries/ffmpeg-*
+      - run: npm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --target ${{ matrix.target }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: 'Kit ${{ github.ref_name }}'
+          releaseDraft: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-${{ matrix.name }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          if-no-files-found: error

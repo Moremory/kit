@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit by Mory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mono dim">~/</span><b>kit</b><span class="mono by">/by mory_</span></div>
+  <div class="tag mono dim">every file tool · on your computer · nothing uploaded</div>
+  <button class="ghost mono" id="aboutBtn">about</button>
+</header>
+
+<main id="app">
+  <!-- empty state -->
+  <section class="drop" id="drop">
+    <div class="drop-in">
+      <div class="glyph" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64"><rect x="10" y="6" width="36" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 6v10a4 4 0 0 0 4 4h4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 30v24M22 44l10 10 10-10" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h1>Drop files here</h1>
+      <p class="mono dim">video · audio · images, as many as you want</p>
+      <button class="primary" id="pick">Choose files</button>
+      <div class="chips mono dim"><span>convert</span><span>compress</span><span>resize</span><span>extract audio</span><span>make gif</span></div>
+    </div>
+  </section>
+
+  <!-- working state -->
+  <section class="work" id="work" hidden>
+    <div class="list-wrap">
+      <div class="list-head mono dim"><span id="count">0 files</span><span class="sp"></span><button class="ghost mono" id="addMore">+ add</button><button class="ghost mono" id="clearAll">clear</button></div>
+      <ul class="list" id="list"></ul>
+    </div>
+    <aside class="panel">
+      <nav class="tabs" id="tabs">
+        <button data-tab="convert" class="on">Convert</button>
+        <button data-tab="compress">Compress</button>
+        <button data-tab="resize">Resize</button>
+      </nav>
+      <div class="pane" id="pane"></div>
+      <div class="go-wrap">
+        <div class="mono dim small" id="summary"></div>
+        <button class="primary big" id="go">Start</button>
+        <div class="mono dim small where">Saved next to the original. Originals are never touched.</div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div class="overlay" id="dragOverlay"><div class="mono">drop to add</div></div>
+
+<dialog id="about">
+  <div class="about">
+    <div class="brand big"><span class="mono dim">~/</span><b>kit</b><span class="mono by">/by mory_</span></div>
+    <p>Every file tool you need, running on your own computer. Free and open source. Your files never leave your machine.</p>
+    <p class="mono small">Made by <a href="https://moremory.com" data-ext>Mory</a>, art director &amp; AI creative technologist · <a href="https://instagram.com/alirezamoradpour" data-ext>Instagram</a> · <a href="https://buymeacoffee.com/moremory" data-ext>☕ Support</a></p>
+    <h3 class="mono">open-source licenses</h3>
+    <ul class="mono small lic">
+      <li><b>FFmpeg</b>: video, audio and image engine. GPL / LGPL, ffmpeg.org. Bundled as a separate program, unmodified.</li>
+      <li><b>Tauri</b>: app framework. MIT / Apache-2.0, tauri.app</li>
+      <li><b>Inter Tight</b> and <b>JetBrains Mono</b> fonts: SIL Open Font License 1.1</li>
+      <li>Kit itself: MIT license, © Mory (Alireza Moradpour)</li>
+    </ul>
+    <button class="primary" id="aboutClose">Close</button>
+  </div>
+</dialog>
+
+<script src="formats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

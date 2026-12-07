@@ -189,3 +189,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 @keyframes wave{20%{transform:rotate(16deg)}40%{transform:rotate(-8deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-4deg)}}
 .wl{list-style:none;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--dim)}
 .wl b{color:var(--fg);display:inline-block;width:56px}
+
+/* custom number stepper */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stepper{display:inline-flex;align-items:stretch;border:1px solid var(--line2);border-radius:10px;background:var(--card);overflow:hidden}
+.stepper.wide{display:flex;width:100%}
+.stepper .inp{border:0;border-radius:0;background:transparent;text-align:center;width:84px;flex:none}
+.stepper.wide .inp{flex:1;width:auto}
+.stepper .sb{width:40px;font:500 18px "JetBrains Mono",monospace;color:var(--dim);transition:background .15s,color .15s}
+.stepper .sb:hover{background:var(--line);color:var(--fg)}
+.stepper .sb:active{background:var(--acc);color:#fff}
+.stepper:focus-within{border-color:var(--acc)}
+.stepper .inp:focus{outline:none}
+.sel{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b919c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}

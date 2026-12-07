@@ -110,6 +110,8 @@ function renderList() {
   }).join('');
 }
 
+// number box with our own − / + buttons (the system arrows don't match Kit)
+function stepper(input, wide) { return `<div class="stepper${wide ? ' wide' : ''}"><button class="sb" data-sb="-1" aria-label="less">−</button>${input}<button class="sb" data-sb="1" aria-label="more">+</button></div>`; }
 function grp(title, n, body) { return `<div class="grp"><h4>${title}${n ? `<span class="n">${n}</span>` : ''}</h4>${body}</div>`; }
 function choice(attr, list, cur, cls = '') { return `<div class="fmts ${cls}">${list.map((t) => `<button class="fmt ${String(cur) === String(t.v) ? 'on' : ''}" data-${attr}="${t.v}"><b>${t.l}</b><span>${t.h || '&nbsp;'}</span></button>`).join('')}</div>`; }
 const C = (v, l, h) => ({ v, l, h });
@@ -142,7 +144,7 @@ function renderPane() {
     }
   } else if (tab === 'compress') {
     h += grp('how small', '', `<div class="opts">${F.LEVELS.filter((l) => l.id !== 'target' || state.sec === 'video').map((l) => `<button class="opt ${state.level === l.id ? 'on' : ''}" data-level="${l.id}"><i class="dot"></i><div><b>${l.label}</b><span>${l.hint}</span></div></button>`).join('')}</div>`
-      + (state.level === 'target' && state.sec === 'video' ? `<div class="row"><input class="inp" id="mb" type="number" min="1" step="1" value="${state.targetMB}"><span class="mono dim">MB max per video</span></div><div class="row mono dim small">WhatsApp 16 · Discord 10 · email 25</div>` : ''));
+      + (state.level === 'target' && state.sec === 'video' ? `<div class="row">${stepper('<input class="inp" id="mb" type="number" min="1" max="4000" step="1" value="' + state.targetMB + '">')}<span class="mono dim">MB max per video</span></div><div class="row mono dim small">WhatsApp 16 · Discord 10 · email 25</div>` : ''));
     h += state.sec === 'video'
       ? `<div class="note">Uses the slow, careful encoder setting, so the picture stays clean even when small. <b>Exact size</b> studies the whole video first (2 passes) to hit your size with the best quality.</div>`
       : `<div class="note">JPG/PNG/WEBP stay the same type. PNGs use smart color reduction, like TinyPNG.</div>`;
@@ -192,7 +194,7 @@ function proPane() {
   for (const f of fn.fields) {
     if (f.show && !f.show(o)) continue;
     if (f.type === 'choice') h += grp(f.label, '', choice('po', f.opts.map((x) => C(f.k + '|' + x.v, x.l, x.h)), f.k + '|' + o[f.k], f.opts.length === 5 ? 'f5' : f.opts.length === 4 || f.opts.length === 8 ? 'f4' : f.opts.length === 2 ? 'f2' : ''));
-    else if (f.type === 'num') h += grp(f.label, '', `<input class="inp wide" type="number" data-pn="${f.k}" value="${o[f.k]}" min="${f.min}" max="${f.max}" step="${f.step || 1}">`);
+    else if (f.type === 'num') h += grp(f.label, '', stepper(`<input class="inp" type="number" data-pn="${f.k}" value="${o[f.k]}" min="${f.min}" max="${f.max}" step="${f.step || 1}">`, true));
     else if (f.type === 'text') h += grp(f.label, '', `<input class="inp wide" type="text" data-pt="${f.k}" value="${esc(o[f.k])}" placeholder="${f.k === 'end' ? 'to the end' : '0'}">`);
     else if (f.type === 'file') h += grp(f.label, '', `<button class="filebtn mono ${o[f.k] ? 'set' : ''}" data-pf="${f.k}" data-filter="${f.filter}">${o[f.k] ? esc(base(o[f.k])) : 'choose file…'}</button>`);
     else if (f.type === 'toggle') {
@@ -338,6 +340,11 @@ document.addEventListener('click', async (e) => {
   if (t.matches('a[data-ext]')) { e.preventDefault(); T.opener.openUrl(t.href); return; }
   if (t.id === 'pickZone' && !e.target.closest('button')) { pick(); return; }
   const d = t.dataset, p = state.pro;
+  if (d.sb) {
+    const inp = t.parentElement.querySelector('input'); const st = +inp.step || 1, dec = (String(inp.step).split('.')[1] || '').length;
+    let v = (+inp.value || 0) + st * +d.sb; if (inp.min !== '') v = Math.max(+inp.min, v); if (inp.max !== '') v = Math.min(+inp.max, v);
+    inp.value = v.toFixed(dec); inp.dispatchEvent(new Event('input', { bubbles: true })); return;
+  }
   if (d.open) { const f = state.files.find((x) => x.id === d.open); if (f && !e.target.closest('button')) window.openEditor(f); return; }
   if (d.sec) go(d.sec);
   else if (d.tab) { state.tab[state.sec] = d.tab; render(); }

@@ -1,1 +1,6 @@
-{"shutter":"20.5"}
+{
+  "shutter": "20.5",
+  "ffmpeg": "n9.1",
+  "ffstatic": "b6.1.1",
+  "esrgan": "v0.3.0"
+}

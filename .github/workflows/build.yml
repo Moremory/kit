@@ -3,6 +3,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release (users get the update)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -11,10 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, ff: win32-x64, exe: .exe, name: windows }
-          - { os: macos-latest, target: aarch64-apple-darwin, ff: darwin-arm64, exe: '', name: mac-apple-silicon }
-          - { os: macos-latest, target: x86_64-apple-darwin, ff: darwin-x64, exe: '', name: mac-intel }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ff: win32-x64, exe: .exe, esr: windows, name: windows }
+          - { os: macos-latest, target: aarch64-apple-darwin, ff: darwin-arm64, exe: '', esr: macos, name: mac-apple-silicon }
+          - { os: macos-latest, target: x86_64-apple-darwin, ff: darwin-x64, exe: '', esr: macos, name: mac-intel }
     runs-on: ${{ matrix.os }}
+    env:
+      PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish == true }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,15 +38,31 @@ jobs:
           mkdir -p src-tauri/binaries
           mv ff "src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ matrix.exe }}"
           chmod +x src-tauri/binaries/ffmpeg-*
+      - name: Bundle Real-ESRGAN (AI upscale on the graphics card, BSD-3)
+        shell: bash
+        run: |
+          curl -sL -o esr.zip "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-${{ matrix.esr }}.zip"
+          mkdir esr && cd esr && unzip -q ../esr.zip && cd ..
+          mv "esr/realesrgan-ncnn-vulkan${{ matrix.exe }}" "src-tauri/binaries/realesrgan-${{ matrix.target }}${{ matrix.exe }}"
+          chmod +x src-tauri/binaries/realesrgan-*
+          mkdir -p src-tauri/resources/models src-tauri/resources/win
+          for m in realesrgan-x4plus realesrgan-x4plus-anime realesr-animevideov3-x2 realesr-animevideov3-x3 realesr-animevideov3-x4; do cp esr/models/$m.* src-tauri/resources/models/; done
+          if [ -f esr/vcomp140.dll ]; then cp esr/vcomp140.dll src-tauri/resources/win/; fi
+          ls -la src-tauri/binaries src-tauri/resources/models
       - run: npm install
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build (and publish when asked)
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           args: --target ${{ matrix.target }}
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: 'Kit ${{ github.ref_name }}'
-          releaseDraft: true
+          tagName: ${{ env.PUBLISH == 'true' && 'v__VERSION__' || '' }}
+          releaseName: 'Kit v__VERSION__'
+          releaseBody: 'Download Kit for your computer below. Windows: Kit_x.x.x_x64-setup.exe · Mac: the .dmg for your chip. Already have Kit? It updates itself.'
+          releaseDraft: false
+          includeUpdaterJson: true
       - uses: actions/upload-artifact@v4
         with:
           name: kit-${{ matrix.name }}

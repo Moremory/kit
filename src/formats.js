@@ -42,6 +42,7 @@
     ],
   };
 
+  const X264Q = 'aq-mode=3:aq-strength=0.9:psy-rd=1.0,0.15:deblock=-1,-1';
   const H264 = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
   // white background under transparent pixels (for formats without alpha)
   const FLATTEN = '[0:v]format=rgba[f];color=c=white[bg];[bg][f]scale2ref[b][f2];[b][f2]overlay=shortest=1:format=auto';
@@ -96,18 +97,22 @@
     const e = ext(info.path);
     if (kind === 'video') {
       const w = info.width, h = info.height;
-      if (level === 'target') {
+      if (level === 'target') { // 2-pass: the encoder studies the whole video first, then spends the bits where they matter
         const dur = Math.max(1, info.duration || 1);
-        const totalK = (targetMB * 8192 / dur) * 0.94;
-        const aK = totalK > 600 ? 128 : totalK > 250 ? 96 : 64;
+        const totalK = (targetMB * 8192 / dur) * 0.96;
+        const aK = totalK > 700 ? 128 : totalK > 300 ? 96 : 64;
         let vK = Math.max(60, Math.floor(totalK - aK));
-        const short = vK < 400 ? 480 : vK < 1200 ? 720 : vK < 3500 ? 1080 : 0;
+        const short = vK < 350 ? 480 : vK < 1000 ? 720 : vK < 3000 ? 1080 : 0;
         const sc = short ? boxScale(w, h, short) : null;
-        return { args: [...H264, '-preset', 'medium', '-b:v', vK + 'k', '-maxrate', Math.round(vK * 1.25) + 'k', '-bufsize', Math.round(vK * 2) + 'k', '-vf', sc ? sc : even, '-c:a', 'aac', '-b:a', aK + 'k'], ext: 'mp4' };
+        const fr = vK < 1000 ? ',fps=\'min(30,source_fps)\'' : '';
+        const v = [...H264, '-preset', 'slow', '-x264-params', X264Q, '-b:v', vK + 'k', '-vf', (sc ? sc : even) + fr];
+        return { args: [...v, '-c:a', 'aac', '-b:a', aK + 'k'], pass1: [...v, '-an', '-f', 'null'], ext: 'mp4' };
       }
-      const P = { small: [30, 720, 96], balanced: [26, 1080, 128], high: [22, 0, 160] }[level];
+      // slow preset + adaptive quantization: same size, visibly cleaner picture (dark scenes, skin, gradients)
+      const P = { small: [27, 720, 96], balanced: [23, 1080, 128], high: [19, 0, 192] }[level];
       const sc = P[1] ? boxScale(w, h, P[1]) : null;
-      return { args: [...H264, '-crf', String(P[0]), '-preset', 'medium', '-vf', sc ? sc : even, '-c:a', 'aac', '-b:a', P[2] + 'k'], ext: 'mp4' };
+      const fr = level === 'small' ? ",fps='min(30,source_fps)'" : '';
+      return { args: [...H264, '-crf', String(P[0]), '-preset', 'slow', '-x264-params', X264Q, '-vf', (sc ? sc : even) + fr, '-c:a', 'aac', '-b:a', P[2] + 'k'], ext: 'mp4' };
     }
     if (kind === 'audio') {
       const k = { small: 96, balanced: 128, high: 192, target: 128 }[level];
@@ -172,6 +177,10 @@
     if (r.input2) args = [r.args[0], r.args[1], r.args[2], r.args[3], '-i', info.path, ...r.args.slice(4), '-map', '0:v', '-map', '1:a'];
     else if (r.seekFirst) args = [r.args[0], r.args[1], '-i', info.path, ...r.args.slice(2)];
     else args = ['-i', info.path, ...r.args];
+    if (r.pass1 && job.passlog) {
+      const pl = ['-passlogfile', job.passlog];
+      return { args: [...args, '-pass', '2', ...pl], pass1: ['-i', info.path, ...r.pass1.slice(0, -2), '-pass', '1', ...pl, ...r.pass1.slice(-2)], ext: r.ext, suffix };
+    }
     return { args, ext: r.ext, suffix };
   }
 

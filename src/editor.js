@@ -71,7 +71,18 @@
     c.width = pv.width; c.height = pv.height; c.getContext('2d').drawImage(pv, 0, 0);
     placeCrop();
   }
+  // fit the picture inside the stage, whatever the window size
+  function fit() {
+    const c = $('#edCanvas'), st = $('#edStage'), pad = 28;
+    const sw = st.clientWidth - pad * 2, sh = st.clientHeight - pad * 2;
+    if (!c.width || sw <= 0 || sh <= 0) return;
+    const k = Math.min(sw / c.width, sh / c.height);
+    const w = Math.round(c.width * k), h = Math.round(c.height * k);
+    Object.assign(c.style, { width: w + 'px', height: h + 'px', left: Math.round((st.clientWidth - w) / 2) + 'px', top: Math.round((st.clientHeight - h) / 2) + 'px' });
+  }
+  new ResizeObserver(() => { if (!$('#editor').hidden) placeCrop(); }).observe($('#edStage'));
   function placeCrop() {
+    fit();
     const c = $('#edCanvas').getBoundingClientRect(), s = $('#edStage').getBoundingClientRect(), k = $('#crop');
     k.style.left = (c.left - s.left + E.crop.x * c.width) + 'px'; k.style.top = (c.top - s.top + E.crop.y * c.height) + 'px';
     k.style.width = E.crop.w * c.width + 'px'; k.style.height = E.crop.h * c.height + 'px';
@@ -113,7 +124,7 @@
   function renderSide() {
     $('#aspects').innerHTML = ASPECTS.map((a) => `<button class="fmt ${E.aspect === a.id ? 'on' : ''}" data-asp="${a.id}"><b>${a.label}</b><span>${a.hint}</span></button>`).join('');
     $('#sliders').innerHTML = SLIDERS.map(([k, l, mn = -100, mx = 100]) => `<label class="sl"><span>${l}</span><input type="range" min="${mn}" max="${mx}" value="${E.adj[k]}" data-adj="${k}"><output>${E.adj[k]}</output></label>`).join('');
-    $('#edFmt').innerHTML = ['jpg', 'png', 'webp'].map((f) => `<button class="fmt ${E.fmt === f ? 'on' : ''}" data-efmt="${f}"><b>${f.toUpperCase()}</b><span>${{ jpg: 'small, photos', png: 'lossless', webp: 'web, smallest' }[f]}</span></button>`).join('');
+    $('#edFmt').innerHTML = ['jpg', 'png', 'webp'].map((f) => `<button class="fmt ${E.fmt === f ? 'on' : ''}" data-efmt="${f}"><b>${f.toUpperCase()}</b><span>${{ jpg: 'photos', png: 'lossless', webp: 'smallest' }[f]}</span></button>`).join('');
     const L = $('#looks'); L.innerHTML = '';
     for (const lk of LOOKS) { const b = document.createElement('button'); b.className = 'look' + (E.look === lk.id ? ' on' : ''); b.dataset.look = lk.id; b.appendChild(lookThumb(lk)); b.append(lk.label); L.appendChild(b); }
   }
@@ -129,7 +140,7 @@
     img.onerror = () => alertMsg(f);
     T.core.invoke('read_bytes', { path: f.path }).then((buf) => { img.src = URL.createObjectURL(new Blob([buf])); }).catch(() => alertMsg(f));
   };
-  function alertMsg(f) { f.status = 'fail'; f.error = "can't open this image type in the editor yet. Convert it to PNG first."; window.renderList && window.renderList(); }
+  function alertMsg(f) { f.status = 'fail'; f.error = "can't open this image type in the editor yet. Convert it to PNG first."; document.dispatchEvent(new Event('kit-refresh')); }
 
   async function save() {
     const btn = $('#edSave'); btn.disabled = true; btn.textContent = 'Saving…';

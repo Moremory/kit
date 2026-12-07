@@ -9,49 +9,77 @@
 <body>
 <header class="top">
   <a class="brand" href="https://moremory.com" data-ext title="moremory.com"><span class="mono dim">~/</span><b>kit</b><span class="mono by">/by mory_</span></a>
-  <div class="tag mono dim">every file tool · on your computer · nothing uploaded</div>
+  <nav class="secs" id="secs">
+    <button data-sec="photo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>Photo</button>
+    <button data-sec="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
+    <button data-sec="audio"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Audio</button>
+    <button data-sec="pro"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Pro</button>
+  </nav>
+  <div class="sp"></div>
   <a class="coffee mono" href="https://buymeacoffee.com/moremory" data-ext title="Kit is free. If it helps you, buy Mory a coffee">
-    <svg class="cup" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path class="st s1" d="M11 4c-1.5 2 1.5 3 0 5"/><path class="st s2" d="M16 3c-1.5 2 1.5 3 0 5"/><path class="st s3" d="M21 4c-1.5 2 1.5 3 0 5"/><path d="M6 12h19v7a7 7 0 0 1-7 7h-5a7 7 0 0 1-7-7z" fill="#ffd84d"/><path d="M25 14h1.5a3 3 0 0 1 0 6H25" fill="none" stroke="#ffd84d" stroke-width="2.4"/><circle cx="12.5" cy="18" r="1.2" fill="#1a1205"/><circle cx="18.5" cy="18" r="1.2" fill="#1a1205"/><path d="M13.5 21.2c1 1 3 1 4 0" fill="none" stroke="#1a1205" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <svg class="cup" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path class="stm s1" d="M11 4c-1.5 2 1.5 3 0 5"/><path class="stm s2" d="M16 3c-1.5 2 1.5 3 0 5"/><path class="stm s3" d="M21 4c-1.5 2 1.5 3 0 5"/><path d="M6 12h19v7a7 7 0 0 1-7 7h-5a7 7 0 0 1-7-7z" fill="#ffd84d"/><path d="M25 14h1.5a3 3 0 0 1 0 6H25" fill="none" stroke="#ffd84d" stroke-width="2.4"/><circle cx="12.5" cy="18" r="1.2" fill="#1a1205"/><circle cx="18.5" cy="18" r="1.2" fill="#1a1205"/><path d="M13.5 21.2c1 1 3 1 4 0" fill="none" stroke="#1a1205" stroke-width="1.3" stroke-linecap="round"/></svg>
     <span>buy me a coffee</span></a>
   <button class="ghost mono" id="aboutBtn">about</button>
 </header>
 
+<div class="update" id="update" hidden>
+  <span class="dot"></span><span id="updText">A new version of Kit is ready.</span>
+  <button class="primary sm" id="updGo">Update now</button><button class="ghost mono" id="updLater">later</button>
+</div>
+
 <main id="app">
-  <!-- empty state -->
-  <section class="drop" id="drop">
-    <div class="drop-in">
-      <div class="glyph" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="64" height="64"><rect x="10" y="6" width="36" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 6v10a4 4 0 0 0 4 4h4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 30v24M22 44l10 10 10-10" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <!-- home -->
+  <section class="home" id="home">
+    <div class="home-in">
+      <h1>What are we working on?</h1>
+      <p class="mono dim">everything runs on your computer · nothing is uploaded · drop files anywhere</p>
+      <div class="cards">
+        <button class="card" data-sec="photo">
+          <div class="cic photo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></div>
+          <b>Photo</b><span>Edit, crop, looks, convert, compress, resize and AI upscale.</span>
+          <div class="pills mono"><i>edit</i><i>JPG · PNG · WEBP · AVIF</i><i>AI 4×</i></div></button>
+        <button class="card" data-sec="video">
+          <div class="cic video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></div>
+          <b>Video</b><span>Convert, shrink for WhatsApp or email, resize, make GIFs, AI upscale to 4K.</span>
+          <div class="pills mono"><i>MP4 · MOV · GIF</i><i>exact size</i><i>AI 4K</i></div></button>
+        <button class="card" data-sec="audio">
+          <div class="cic audio"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div>
+          <b>Audio</b><span>Convert, compress and fix loudness for music, voice and podcasts.</span>
+          <div class="pills mono"><i>MP3 · WAV · FLAC · M4A</i><i>LUFS</i></div></button>
+        <button class="card" data-sec="pro">
+          <div class="cic pro"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div>
+          <b>Pro</b><span>The full toolbox for editors: pro codecs, cut, merge, LUTs, subtitles.</span>
+          <div class="pills mono"><i>ProRes · DNxHR · H.265</i><i>LUFS</i><i>graphics card</i></div></button>
       </div>
-      <h1>Drop files here</h1>
-      <p class="mono dim">video · audio · images, as many as you want</p>
-      <button class="primary" id="pick">Choose files</button>
-      <div class="chips mono dim"><span>convert</span><span>compress</span><span>resize</span><span>extract audio</span><span>make gif</span></div>
+      <div class="soon mono dim">coming next: <i>speech to text</i> <i>vocal remover</i></div>
     </div>
   </section>
 
-  <!-- working state -->
+  <!-- one workspace, filled per section -->
   <section class="work" id="work" hidden>
     <div class="list-wrap">
       <div class="list-head mono dim"><span id="count">0 files</span><span class="sp"></span><button class="ghost mono" id="addMore">+ add</button><button class="ghost mono" id="clearAll">clear</button></div>
+      <div class="empty" id="empty">
+        <div class="empty-in" id="pickZone">
+          <div class="glyph" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect x="10" y="6" width="36" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 6v10a4 4 0 0 0 4 4h4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 30v24M22 44l10 10 10-10" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h2 id="emptyTitle">Drop photos here</h2>
+          <p class="mono dim small" id="emptyHint">or click to choose</p>
+          <button class="primary" id="pick">Choose files</button>
+        </div>
+      </div>
       <ul class="list" id="list"></ul>
     </div>
     <aside class="panel">
-      <nav class="tabs" id="tabs">
-        <button data-tab="convert" class="on">Convert</button>
-        <button data-tab="compress">Compress</button>
-        <button data-tab="resize">Resize</button>
-      </nav>
+      <nav class="tabs" id="tabs"></nav>
       <div class="pane" id="pane"></div>
       <div class="go-wrap">
         <div class="mono dim small" id="summary"></div>
         <button class="primary big" id="go">Start</button>
-        <div class="mono dim small where">Saved next to the original. Originals are never touched.</div>
+        <div class="mono dim small where" id="where">Saved next to the original. Originals are never touched.</div>
       </div>
     </aside>
   </section>
 </main>
-
 
 <section class="editor" id="editor" hidden>
   <div class="ed-top">
@@ -63,36 +91,62 @@
   <div class="ed-main">
     <div class="ed-stage" id="edStage"><canvas id="edCanvas"></canvas><div class="crop" id="crop"><i class="h nw"></i><i class="h ne"></i><i class="h sw"></i><i class="h se"></i><b class="g"></b></div></div>
     <aside class="ed-side">
-      <div class="grp"><h4>crop</h4><div class="fmts r5" id="aspects"></div>
-        <div class="row tools"><button class="tool" data-ed="rotl" title="Rotate left">⟲</button><button class="tool" data-ed="rotr" title="Rotate right">⟳</button><button class="tool" data-ed="flipx" title="Flip horizontal">⇋</button><button class="tool" data-ed="flipy" title="Flip vertical">⇵</button></div></div>
-      <div class="grp"><h4>looks</h4><div class="looks" id="looks"></div></div>
-      <div class="grp"><h4>adjust</h4><div id="sliders"></div></div>
-      <div class="grp"><h4>save as</h4><div class="fmts" id="edFmt"></div></div>
-      <button class="primary big" id="edSave">Save copy</button>
-      <div class="mono dim small where" id="edMsg">Saved next to the original.</div>
+      <div class="ed-scroll">
+        <div class="grp"><h4>crop</h4><div class="fmts" id="aspects"></div>
+          <div class="row tools"><button class="tool" data-ed="rotl" title="Rotate left">⟲</button><button class="tool" data-ed="rotr" title="Rotate right">⟳</button><button class="tool" data-ed="flipx" title="Flip horizontal">⇋</button><button class="tool" data-ed="flipy" title="Flip vertical">⇵</button></div></div>
+        <div class="grp"><h4>looks</h4><div class="looks" id="looks"></div></div>
+        <div class="grp"><h4>adjust</h4><div id="sliders"></div></div>
+      </div>
+      <div class="ed-foot">
+        <div class="fmts" id="edFmt"></div>
+        <button class="primary big" id="edSave">Save copy</button>
+        <div class="mono dim small where" id="edMsg">Saved next to the original.</div>
+      </div>
     </aside>
   </div>
 </section>
 
 <div class="overlay" id="dragOverlay"><div class="mono">drop to add</div></div>
+<div class="toast mono" id="toast" hidden></div>
+
+<dialog id="welcome">
+  <div class="about welcome">
+    <div class="hi">👋</div>
+    <h2>Hey, I'm <a href="https://moremory.com" data-ext>Mory</a>.</h2>
+    <p>I made Kit because I was tired of uploading my files to random websites just to convert or shrink them.</p>
+    <p>Kit does it all <b>on your own computer</b>. Free, fast, and your files never leave your machine.</p>
+    <ul class="wl">
+      <li><b>Photo</b> edit, crop, convert, compress, AI upscale</li>
+      <li><b>Video</b> convert, shrink to any size, AI upscale to 4K</li>
+      <li><b>Audio</b> convert, compress, fix loudness</li>
+      <li><b>Pro</b> the full toolbox for editors</li>
+    </ul>
+    <p class="dim">Drop any file to start. Kit updates itself when a new version is out. If it saves you time, a <a href="https://buymeacoffee.com/moremory" data-ext>coffee</a> keeps it free.</p>
+    <button class="primary" id="welcomeGo" autofocus>Let's go</button>
+  </div>
+</dialog>
 
 <dialog id="about">
   <div class="about">
     <div class="brand big"><span class="mono dim">~/</span><b>kit</b><span class="mono by">/by mory_</span></div>
     <p>Every file tool you need, running on your own computer. Free and open source. Your files never leave your machine.</p>
     <p class="mono small">Made by <a href="https://moremory.com" data-ext>Mory</a>, art director &amp; AI creative technologist · <a href="https://instagram.com/alirezamoradpour" data-ext>Instagram</a> · <a href="https://buymeacoffee.com/moremory" data-ext>☕ Support</a></p>
+    <div class="row"><span class="mono small dim" id="ver"></span><button class="ghost mono" id="showWelcome">welcome</button><span class="sp"></span><button class="ghost mono" id="checkUpd">check for updates</button></div>
     <h3 class="mono">open-source licenses</h3>
     <ul class="mono small lic">
       <li><b>FFmpeg</b>: video, audio and image engine. GPL / LGPL, ffmpeg.org. Bundled as a separate program, unmodified.</li>
+      <li><b>Real-ESRGAN ncnn Vulkan</b>: AI upscale on your graphics card. BSD-3-Clause, © Xintao Wang. Models by Xintao Wang et al.</li>
+      <li><b>ncnn</b>: neural network engine. BSD-3-Clause, © Tencent.</li>
       <li><b>Tauri</b>: app framework. MIT / Apache-2.0, tauri.app</li>
       <li><b>Inter Tight</b> and <b>JetBrains Mono</b> fonts: SIL Open Font License 1.1</li>
-      <li>Kit itself: MIT license, © Mory (Alireza Moradpour)</li>
+      <li>Kit itself: MIT license, © Mory (Alireza Moradpour). Pro mode is our own code, inspired by Shutter Encoder.</li>
     </ul>
     <button class="primary" id="aboutClose">Close</button>
   </div>
 </dialog>
 
 <script src="formats.js"></script>
+<script src="pro.js"></script>
 <script src="app.js"></script>
 <script src="editor.js"></script>
 </body>

@@ -250,7 +250,9 @@ async fn upscale(app: AppHandle, id: String, input: String, out: String, video: 
 }
 
 async fn upscale_steps(app: &AppHandle, id: &str, input: &str, out: &str, video: bool, model: &str, scale: u32, fps: f64, duration: f64, post: &[String], tmp: &std::path::Path) -> Result<(), String> {
+    // Windows gives "\\?\C:\..." paths; Real-ESRGAN can't read those, so use the normal form
     let models = app.path().resource_dir().map_err(|e| e.to_string())?.join("models");
+    let models = std::path::PathBuf::from(models.to_string_lossy().trim_start_matches(r"\\?\").to_string());
     let (din, dout) = (tmp.join("in"), tmp.join("out"));
     std::fs::create_dir_all(&din).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dout).map_err(|e| e.to_string())?;

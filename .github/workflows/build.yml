@@ -57,7 +57,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
-          args: --target ${{ matrix.target }}
+          args: --target ${{ matrix.target }} ${{ secrets.TAURI_SIGNING_PRIVATE_KEY == '' && '--config src-tauri/tauri.noupdate.json' || '' }}
           tagName: ${{ env.PUBLISH == 'true' && 'v__VERSION__' || '' }}
           releaseName: 'Kit v__VERSION__'
           releaseBody: 'Download Kit for your computer below. Windows: Kit_x.x.x_x64-setup.exe · Mac: the .dmg for your chip. Already have Kit? It updates itself.'

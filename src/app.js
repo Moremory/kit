@@ -399,7 +399,7 @@ async function checkUpdate(manual) {
       $('#updText').innerHTML = `<b>Kit ${esc(u.version)}</b> is ready.${u.body ? ' ' + esc(u.body.split('\n')[0]).slice(0, 120) : ''}`;
       $('#update').hidden = false; document.body.classList.add('has-upd');
     } else if (manual) toast('You have the latest version.');
-  } catch (err) { if (manual) toast('Could not check for updates. Are you online?'); }
+  } catch (err) { if (manual) toast('Could not check for updates. Are you online?'); else { lastCheck = 0; setTimeout(autoCheck, 60e3); } }
 }
 $('#updGo').onclick = async () => {
   if (!pendingUpdate) return;
@@ -417,7 +417,13 @@ $('#updGo').onclick = async () => {
 $('#updLater').onclick = () => { $('#update').hidden = true; document.body.classList.remove('has-upd'); };
 $('#checkUpd').onclick = () => checkUpdate(true);
 if (T.app) T.app.getVersion().then((v) => { $('#ver').textContent = 'version ' + v; });
-setTimeout(() => checkUpdate(false), 2500);
+// check at start, again every 30 minutes, and when you come back to Kit (at most every 10 minutes)
+let lastCheck = 0;
+function autoCheck() { if (pendingUpdate || Date.now() - lastCheck < 10 * 60e3) return; lastCheck = Date.now(); checkUpdate(false).then(() => { if (!pendingUpdate && !navigator.onLine) lastCheck = 0; }); }
+setTimeout(autoCheck, 2500);
+setInterval(() => { lastCheck = 0; autoCheck(); }, 30 * 60e3);
+window.addEventListener('focus', autoCheck);
+window.addEventListener('online', () => { lastCheck = 0; autoCheck(); });
 function showWelcome() { $('#welcome').showModal(); }
 $('#welcomeGo').onclick = () => { $('#welcome').close(); try { localStorage.setItem('kit.welcomed', '1'); } catch (e) { } };
 $('#showWelcome').onclick = () => { $('#about').close(); showWelcome(); };

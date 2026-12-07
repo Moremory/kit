@@ -228,6 +228,39 @@ async fn exec(app: &AppHandle, id: &str, prog: &str, args: Vec<String>, mut on_l
     Err(if msg.is_empty() { format!("{prog} stopped (code {code})") } else { msg })
 }
 
+/// Laptops can have two graphics cards. Ask Real-ESRGAN which ones it sees and pick the strongest
+/// (NVIDIA, then AMD, then Apple, then Intel). Done once per app start.
+static BEST_GPU: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+async fn best_gpu(app: &AppHandle, models: &std::path::Path) -> Option<String> {
+    if let Some(g) = BEST_GPU.get() { return g.clone(); }
+    let tmp = std::env::temp_dir().join(format!("kit-gpu-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+    let (src, dst) = (tmp.join("a.png"), tmp.join("b.png"));
+    let mut out = String::new();
+    if let Ok(c) = ffmpeg(app) {
+        let _ = c.args(["-hide_banner", "-y", "-f", "lavfi", "-i", "color=c=gray:s=16x16", "-frames:v", "1", &src.to_string_lossy()]).output().await;
+        if let Ok(r) = app.shell().sidecar("realesrgan") {
+            if let Ok(o) = r.args(["-i", &src.to_string_lossy(), "-o", &dst.to_string_lossy(), "-n", "realesr-animevideov3", "-s", "2", "-m", &models.to_string_lossy()]).output().await {
+                out = String::from_utf8_lossy(&o.stderr).to_string() + &String::from_utf8_lossy(&o.stdout);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+    let mut gpus: Vec<(u32, String)> = vec![];
+    for l in out.lines() {
+        if let Some(rest) = l.trim().strip_prefix('[') {
+            let mut it = rest.splitn(2, ' ');
+            if let (Some(n), Some(name)) = (it.next(), it.next()) {
+                if let Ok(n) = n.parse::<u32>() { let name = name.split(']').next().unwrap_or("").to_lowercase(); if !gpus.iter().any(|g| g.0 == n) { gpus.push((n, name)); } }
+            }
+        }
+    }
+    let score = |n: &str| if n.contains("nvidia") || n.contains("geforce") || n.contains("rtx") { 4 } else if n.contains("amd") || n.contains("radeon") { 3 } else if n.contains("apple") { 2 } else if n.contains("llvmpipe") || n.contains("swiftshader") { 0 } else { 1 };
+    let pick = gpus.iter().max_by_key(|g| score(&g.1)).map(|g| g.0.to_string());
+    let _ = BEST_GPU.set(pick.clone());
+    pick
+}
+
 fn count_files(dir: &std::path::Path) -> usize { std::fs::read_dir(dir).map(|r| r.count()).unwrap_or(0) }
 
 /// AI upscale on this computer's graphics card (Real-ESRGAN, open source, runs offline).
@@ -253,6 +286,7 @@ async fn upscale_steps(app: &AppHandle, id: &str, input: &str, out: &str, video:
     // Windows gives "\\?\C:\..." paths; Real-ESRGAN can't read those, so use the normal form
     let models = app.path().resource_dir().map_err(|e| e.to_string())?.join("models");
     let models = std::path::PathBuf::from(models.to_string_lossy().trim_start_matches(r"\\?\").to_string());
+    let gpu: Vec<String> = match best_gpu(app, &models).await { Some(g) => vec!["-g".into(), g], None => vec![] };
     let (din, dout) = (tmp.join("in"), tmp.join("out"));
     std::fs::create_dir_all(&din).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dout).map_err(|e| e.to_string())?;
@@ -264,7 +298,7 @@ async fn upscale_steps(app: &AppHandle, id: &str, input: &str, out: &str, video:
         exec(app, id, "ffmpeg", vec!["-hide_banner".into(), "-y".into(), "-i".into(), input.into(), "-frames:v".into(), "1".into(), s(&src)], |_| {}).await?;
         emit(0.05);
         let up = dout.join("up.png");
-        exec(app, id, "realesrgan", vec!["-i".into(), s(&src), "-o".into(), s(&up), "-n".into(), model.into(), "-s".into(), scale.to_string(), "-m".into(), s(&models)], |l| {
+        exec(app, id, "realesrgan", vec!["-i".into(), s(&src), "-o".into(), s(&up), "-n".into(), model.into(), "-s".into(), scale.to_string(), "-m".into(), s(&models)].into_iter().chain(gpu.clone()).collect(), |l| {
             if let Some(v) = l.strip_suffix('%') { if let Ok(p) = v.trim().parse::<f64>() { emit(0.05 + p / 100.0 * 0.85); } }
         }).await?;
         emit(0.92);
@@ -292,7 +326,7 @@ async fn upscale_steps(app: &AppHandle, id: &str, input: &str, out: &str, video:
             tokio::time::sleep(std::time::Duration::from_millis(800)).await;
         }
     });
-    let r = exec(app, id, "realesrgan", vec!["-i".into(), s(&din), "-o".into(), s(&dout), "-n".into(), model.into(), "-s".into(), scale.to_string(), "-f".into(), "jpg".into(), "-m".into(), s(&models)], |_| {}).await;
+    let r = exec(app, id, "realesrgan", vec!["-i".into(), s(&din), "-o".into(), s(&dout), "-n".into(), model.into(), "-s".into(), scale.to_string(), "-f".into(), "jpg".into(), "-m".into(), s(&models)].into_iter().chain(gpu.clone()).collect(), |_| {}).await;
     done_flag.store(true, std::sync::atomic::Ordering::Relaxed);
     let _ = watcher.await;
     r?;

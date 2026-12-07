@@ -4,14 +4,18 @@
 
 Made by [Mory](https://moremory.com), art director & AI creative technologist · [Instagram](https://instagram.com/alirezamoradpour) · [☕ Support](https://buymeacoffee.com/moremory)
 
-## What it does (v0.1)
+## What it does (v0.3)
 
-- **Convert**: video → MP4, MOV, WEBM, MKV, GIF, MP3, M4A, WAV, still frame · audio → MP3, M4A, WAV, FLAC, OGG, MP4 · images → JPG, PNG, WEBP, AVIF, GIF, ICO, BMP, TIFF
-- **Compress**: Smallest / Balanced / High quality, or an exact size (for example under 16 MB for WhatsApp). PNGs use smart color reduction; soft transparency is kept.
-- **Resize**: video to 4K, 1080p, 720p, 480p · images to a longest side
-- Drop many files at once, they run side by side. Results are saved next to the originals, which are never changed.
+Four sections, so you always know where to go:
 
-Coming next: video tools (trim, Reels, captions), PDF tools, photo tools.
+- **Photo**: edit (crop for Instagram, Story or YouTube, rotate, looks, light and color), convert (JPG, PNG, WEBP, AVIF, GIF, ICO, BMP, TIFF), compress, resize, and **AI upscale** 2× or 4× (photo or art model).
+- **Video**: convert (MP4, MOV, WEBM, MKV, GIF, MP3, still frame), compress (clean picture even when small, or an exact size with 2-pass encoding), resize, and **AI upscale** to 4K.
+- **Audio**: convert (MP3, M4A, WAV, FLAC, OGG), compress, and fix loudness (-14, -16, -23, -24 LUFS).
+- **Pro**: the full toolbox for editors. H.264 and H.265 (also on your graphics card), ProRes, DNxHR, AV1, VP9, FFV1 · WAV, AIFF, FLAC, MP3, AAC, Opus, AC3 · rewrap, cut, merge, replace or extract audio · loudness · LUTs, color, crop to 9:16, speed, reverse · burn subtitles, logo watermark · still frames, image sequences, contact sheets, GIFs · choose where results go.
+
+AI upscale runs on your own graphics card (NVIDIA, AMD, Intel or Apple) with Real-ESRGAN. Nothing is uploaded. Kit also updates itself when a new version is out.
+
+Coming next: speech to text in 99 languages, and a vocal remover. Both offline.
 
 ## Install
 
@@ -23,7 +27,9 @@ Download the latest version from [Releases](../../releases):
 
 Kit stands on great open-source work:
 - [FFmpeg](https://ffmpeg.org), the engine for video, audio and images (LGPL/GPL), included as a separate, unmodified program from [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static). Source: https://ffmpeg.org/download.html
+- [Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN) (BSD-3-Clause) and [ncnn](https://github.com/Tencent/ncnn) (BSD-3-Clause), for AI upscale
 - [Tauri](https://tauri.app) (MIT / Apache-2.0)
+- Pro mode is our own code, inspired by [Shutter Encoder](https://github.com/paulpacifico/shutter-encoder)
 - Fonts: Inter Tight and JetBrains Mono (SIL Open Font License 1.1)
 
 ## License

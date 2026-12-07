@@ -50,11 +50,18 @@ jobs:
           if [ -f esr/vcomp140.dll ]; then cp esr/vcomp140.dll src-tauri/resources/win/; fi
           ls -la src-tauri/binaries src-tauri/resources/models
       - run: npm install
+      - name: Prepare update signing key
+        shell: bash
+        env:
+          K: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          T=$(printf '%s' "$K" | tr -d '\r\n ')
+          echo "::add-mask::$T"
+          echo "TAURI_SIGNING_PRIVATE_KEY=$T" >> "$GITHUB_ENV"
       - name: Build (and publish when asked)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           args: --target ${{ matrix.target }} ${{ secrets.TAURI_SIGNING_PRIVATE_KEY == '' && '--config src-tauri/tauri.noupdate.json' || '' }}

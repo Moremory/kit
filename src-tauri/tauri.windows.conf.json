@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "resources/models/": "models/",
+      "resources/win/vcomp140.dll": "vcomp140.dll"
+    }
+  }
+}

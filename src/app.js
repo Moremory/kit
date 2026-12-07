@@ -11,14 +11,15 @@ const SECTIONS = {
   pro: { kinds: ['video', 'audio'], title: 'Drop videos or audio here', hint: 'Pro tools: codecs, cut, merge, loudness, LUTs, subtitles', tabs: [] },
 };
 const state = {
-  sec: 'home', files: [], running: false,
+  sec: 'home', files: [], busy: {},
   tab: { photo: 'edit', video: 'convert', audio: 'convert' },
   to: {}, level: 'balanced', targetMB: 16, size: { video: 1080, image: 2048 },
-  up: { photo: { model: 'photo', scale: 4, fmt: 'png' }, video: { model: 'fast', scale: 2 } },
+  up: { photo: { model: 'photo', scale: 4, fmt: 'png' }, video: { model: 'real', scale: 2 } },
   pro: { fn: 'h264', opts: {}, where: 'next', dir: '', suffix: '', open: true },
   gpus: null,
 };
 let uid = 0;
+let gpuQueue = Promise.resolve();
 window.kitState = state;
 
 function fmtSize(b) { if (!b) return '0 B'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + ' ' + u[i]; }
@@ -92,7 +93,7 @@ function renderList() {
     const can = canDo(f, tab), img = f.kind === 'image';
     const editBtn = img ? `<button class="edit mono" data-edit="${f.id}">edit</button>` : '';
     let st = '';
-    if (f.status === 'working' || f.status === 'queued') st = `<span class="mono">${f.status === 'queued' ? 'waiting' : Math.round(f.pct * 100) + '%'}</span><button class="x" data-cancel="${f.id}" title="Stop">×</button>`;
+    if (f.status === 'working' || f.status === 'queued') st = `<span class="mono">${f.status === 'queued' ? (f._gpuWait ? 'waiting for graphics card' : 'waiting') : Math.round(f.pct * 100) + '%'}</span><button class="x" data-cancel="${f.id}" title="Stop">×</button>`;
     else if (f.status === 'done') {
       const pct = i.size ? Math.round((1 - f.outSize / i.size) * 100) : 0;
       const delta = f.lastMode === 'compress' ? (pct > 0 ? `−${pct}%` : `+${-pct}%`) : '';
@@ -159,7 +160,7 @@ function renderPane() {
       if (f0) h += `<div class="fhint mono">${f0.info.width}×${f0.info.height} → ${f0.info.width * u.scale}×${f0.info.height * u.scale}</div>`;
     } else {
       const u = state.up.video;
-      h += grp('mode', '', choice('upm', [C('fast', 'Fast', 'good for most videos'), C('best', 'Best detail', 'very slow, 4× model')], u.model, 'f2'));
+      h += grp('what is it', '', choice('upm', [C('real', 'Real video', 'camera, people, best detail'), C('anim', 'Animation', 'cartoon, anime, fast')], u.model, 'f2'));
       h += grp('how big', '', choice('ups', [C(2, '2×', '1080p → 4K'), C(4, '4×', '720p → 4K+')], u.scale, 'f2'));
       const f0 = files.find((f) => f.kind === 'video');
       if (f0) h += `<div class="note">${upscaleEstimate(f0)}</div>`;
@@ -176,8 +177,9 @@ function renderPane() {
   const merge = tab === 'pro' && P.ALL[state.pro.fn].multi;
   $('#summary').textContent = tab === 'edit' ? 'pick a photo to edit' : merge ? (todo.length > 1 ? `${todo.length} files will be joined into one` : 'add 2 or more files to merge') : todo.length ? `${todo.length} file${todo.length > 1 ? 's' : ''} will be ${verb}` : 'nothing to do with these files here';
   $('#go').hidden = tab === 'edit';
-  $('#go').disabled = state.running || !todo.length || (merge && todo.length < 2);
-  $('#go').textContent = state.running ? 'Working…' : tab === 'upscale' ? 'Upscale' : 'Start';
+  const busy = !!state.busy[state.sec];
+  $('#go').disabled = busy || !todo.length || (merge && todo.length < 2);
+  $('#go').textContent = busy ? 'Working…' : tab === 'upscale' ? 'Upscale' : 'Start';
   $('#where').textContent = tab === 'pro' ? whereText() : 'Saved next to the original. Originals are never touched.';
 }
 
@@ -233,13 +235,19 @@ async function jobFor(f, tab) {
       model = u.model === 'art' ? 'realesrgan-x4plus-anime' : 'realesrgan-x4plus'; native = 4;
       post = ['-frames:v', '1', ...(u.scale === 2 ? ['-vf', 'scale=iw/2:ih/2:flags=lanczos'] : []), ...(u.fmt === 'jpg' ? ['-q:v', '2'] : [])];
     } else {
-      if (u.model === 'best') { model = 'realesrgan-x4plus'; native = 4; } else { model = 'realesr-animevideov3'; native = u.scale; }
+      if (u.model === 'anim') { model = 'realesr-animevideov3'; native = u.scale; } else { model = 'realesrgan-x4plus'; native = 4; }
       const big = (f.info.height || 0) * u.scale > 2200;
-      post = ['-vf', (native !== u.scale ? 'scale=iw/2:ih/2:flags=lanczos,' : '') + 'format=yuv420p', '-c:v', 'libx264', '-crf', big ? '17' : '15', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest'];
+      post = ['-vf', (native !== u.scale ? 'scale=iw/2:ih/2:flags=lanczos,' : '') + (u.model === 'anim' ? '' : 'unsharp=5:5:0.35:5:5:0,') + 'format=yuv420p', '-c:v', 'libx264', '-crf', big ? '17' : '15', '-preset', 'slow', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest'];
     }
     const out = await outFor(f.path, `_${u.scale}x_ai`, vid ? 'mp4' : u.fmt);
     f.out = out;
-    await new Promise((resolve) => { f._map = (p) => p; f._resolve = resolve; invoke('upscale', { id: f.id, input: f.path, out, video: vid, model, scale: native, fps: f.info.fps || 0, duration: f.info.duration || 0, post }).catch((e) => { f.status = 'fail'; f.error = String(e); resolve(); }); });
+    // the graphics card does one upscale at a time; others wait their turn
+    const prev = gpuQueue; let free; gpuQueue = new Promise((r) => { free = r; });
+    if (state.files.some((x) => x !== f && x._onGpu)) { f.status = 'queued'; f._gpuWait = true; renderList(); }
+    await prev; f._gpuWait = false;
+    if (f._cancelled) { f.status = 'fail'; f.error = 'stopped'; free(); return; } f.status = 'working'; f._onGpu = true; renderList();
+    try { await new Promise((resolve) => { f._map = (p) => p; f._resolve = resolve; invoke('upscale', { id: f.id, input: f.path, out, video: vid, model, scale: native, fps: f.info.fps || 0, duration: f.info.duration || 0, post }).catch((e) => { f.status = 'fail'; f.error = String(e); resolve(); }); }); }
+    finally { f._onGpu = false; free(); }
     return;
   }
   if (tab === 'loud') {
@@ -274,8 +282,9 @@ async function start() {
   const tab = tabOf();
   const todo = secFiles().filter((f) => canDo(f, tab));
   if (!todo.length) return;
-  state.running = true;
-  for (const f of todo) { f.status = 'queued'; f.pct = 0; f.out = ''; f.error = ''; f.lastMode = tab; }
+  const sec = state.sec;
+  state.busy[sec] = true;
+  for (const f of todo) { f._cancelled = false; f.status = 'queued'; f.pct = 0; f.out = ''; f.error = ''; f.lastMode = tab; }
   render();
   if (tab === 'pro' && P.ALL[state.pro.fn].multi) await runMerge(todo);
   else {
@@ -292,7 +301,7 @@ async function start() {
     });
     await Promise.all(workers);
   }
-  state.running = false; render();
+  state.busy[sec] = false; render();
   const done = todo.filter((f) => f.status === 'done');
   if (tab === 'pro' && state.pro.open && done.length) T.opener.revealItemInDir(done[done.length - 1].out.replace(/%0\dd/, '00001'));
 }
@@ -353,7 +362,7 @@ document.addEventListener('click', async (e) => {
     renderPane();
   }
   else if (d.rm) { state.files = state.files.filter((f) => f.id !== d.rm); render(); }
-  else if (d.cancel) { invoke('cancel', { id: d.cancel }); }
+  else if (d.cancel) { const f = state.files.find((x) => x.id === d.cancel); if (f) f._cancelled = true; invoke('cancel', { id: d.cancel }); }
   else if (d.show) { const f = state.files.find((x) => x.id === d.show); if (f) T.opener.revealItemInDir(f.out.replace(/%0\dd/, '00001')); }
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'proFn') { state.pro.fn = e.target.value; render(); } });
@@ -366,7 +375,7 @@ document.addEventListener('input', (e) => {
 });
 $('#pick').onclick = (e) => { e.stopPropagation(); pick(); };
 $('#addMore').onclick = pick;
-$('#clearAll').onclick = () => { if (!state.running) { const ks = SECTIONS[state.sec].kinds; state.files = state.files.filter((f) => !ks.includes(f.kind)); render(); } };
+$('#clearAll').onclick = () => { if (!state.busy[state.sec]) { const ks = SECTIONS[state.sec].kinds; state.files = state.files.filter((f) => !ks.includes(f.kind)); render(); } };
 $('#go').onclick = start;
 $('#aboutBtn').onclick = () => $('#about').showModal();
 $('#aboutClose').onclick = () => $('#about').close();
@@ -394,7 +403,7 @@ async function checkUpdate(manual) {
 }
 $('#updGo').onclick = async () => {
   if (!pendingUpdate) return;
-  if (state.running) { toast('Wait until your files are done, then update.'); return; }
+  if (Object.values(state.busy).some(Boolean)) { toast('Wait until your files are done, then update.'); return; }
   const btn = $('#updGo'); btn.disabled = true; let got = 0, total = 0;
   try {
     await pendingUpdate.downloadAndInstall((ev) => {

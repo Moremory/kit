@@ -1,0 +1,53 @@
+name: Watch upstream tools
+# Once a week: did Shutter Encoder, FFmpeg or Real-ESRGAN release something new?
+# If yes, open an issue here (GitHub emails the owner) so Kit can be updated.
+on:
+  schedule:
+    - cron: '17 14 * * 1'   # Mondays
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for new versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -u
+          STATE=.github/upstream.json
+          [ -f "$STATE" ] || echo '{}' > "$STATE"
+          gh label create upstream --color BFD4F2 --description "New version of a tool Kit builds on" 2>/dev/null || true
+
+          latest_release () { gh api "repos/$1/releases/latest" --jq .tag_name 2>/dev/null || true; }
+          ffmpeg_latest () { git ls-remote --tags --refs https://github.com/FFmpeg/FFmpeg.git | sed 's#.*refs/tags/##' | grep -E '^n[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -1; }
+
+          declare -A NAME URL NOW WHY
+          NAME[shutter]="Shutter Encoder";   URL[shutter]="https://github.com/paulpacifico/shutter-encoder/releases"; NOW[shutter]=$(latest_release paulpacifico/shutter-encoder); WHY[shutter]="New features to look at for Kit's Pro mode."
+          NAME[ffmpeg]="FFmpeg";             URL[ffmpeg]="https://ffmpeg.org/download.html#releases";                  NOW[ffmpeg]=$(ffmpeg_latest);                               WHY[ffmpeg]="New engine version: new codecs, speed and bug fixes."
+          NAME[ffstatic]="ffmpeg-static (the FFmpeg builds Kit bundles)"; URL[ffstatic]="https://github.com/eugeneware/ffmpeg-static/releases"; NOW[ffstatic]=$(latest_release eugeneware/ffmpeg-static); WHY[ffstatic]="A newer ready-made FFmpeg build that Kit can bundle."
+          NAME[esrgan]="Real-ESRGAN";        URL[esrgan]="https://github.com/xinntao/Real-ESRGAN/releases";           NOW[esrgan]=$(latest_release xinntao/Real-ESRGAN);          WHY[esrgan]="New AI upscale engine or models."
+
+          changed=0
+          for k in shutter ffmpeg ffstatic esrgan; do
+            now="${NOW[$k]}"; [ -n "$now" ] || continue
+            old=$(jq -r --arg k "$k" '.[$k] // ""' "$STATE")
+            if [ "$now" != "$old" ]; then
+              jq --arg k "$k" --arg v "$now" '.[$k]=$v' "$STATE" > s.tmp && mv s.tmp "$STATE"; changed=1
+              if [ -n "$old" ]; then
+                title="Update available: ${NAME[$k]} $now"
+                if ! gh issue list --state all --search "\"$title\" in:title" --json title --jq '.[].title' | grep -qxF "$title"; then
+                  gh issue create --label upstream --title "$title" --body "$(printf '**%s** went from `%s` to `%s`.\n\n%s\n\nWhat is new: %s\n\nNext step: tell Claude \"update Kit with %s %s\". It checks what changed, adds what is useful, tests it and publishes a new Kit version. Users get it through the update bar inside Kit.' "${NAME[$k]}" "$old" "$now" "${WHY[$k]}" "${URL[$k]}" "${NAME[$k]}" "$now")"
+                fi
+              fi
+            fi
+            echo "${NAME[$k]}: $now (was: ${old:-first check})"
+          done
+          if [ "$changed" = 1 ]; then
+            git config user.name "kit-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$STATE" && git commit -m "Upstream versions checked" && git push
+          fi
